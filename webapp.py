@@ -168,7 +168,7 @@ class Api:
                 result=[c.start_or_resume(url=u,language=payload.get("language","auto"),show=i==0 and payload.get("show",True)) for i,u in enumerate(urls)]
             elif name=='chapter_resume':result=c.resume_chapter(payload['id'],language=payload.get('language','auto'))
             elif name=="local":
-                files=self._window.create_file_dialog(webview.FileDialog.OPEN,allow_multiple=True,file_types=("Truyện (*.jpg;*.jpeg;*.png;*.webp;*.bmp;*.cbz;*.zip;*.pdf)","Ảnh (*.jpg;*.jpeg;*.png;*.webp;*.bmp)","Tệp nén / PDF (*.cbz;*.zip;*.pdf)"))
+                files=self._window.create_file_dialog(webview.FileDialog.OPEN,allow_multiple=True,file_types=("Truyện (*.jpg;*.jpeg;*.png;*.webp;*.bmp;*.cbz;*.zip;*.pdf)","Ảnh (*.jpg;*.jpeg;*.png;*.webp;*.bmp)","Tệp nén hoặc PDF (*.cbz;*.zip;*.pdf)"))
                 result=c.local_import(list(files),language=payload.get("language","en")) if files else None
             elif name=="local_folder":
                 folders=self._window.create_file_dialog(webview.FileDialog.FOLDER,allow_multiple=True)
