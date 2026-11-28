@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="vi" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Truyện Dịch</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<header id="topbar">
+  <div class="brand"><span class="logo">TD</span><strong>Truyện Dịch</strong><small id="version">1.8.1</small></div>
+  <form id="openform" autocomplete="off">
+    <textarea id="url" rows="1" placeholder="Dán link chương (mỗi dòng một link)…" spellcheck="false"></textarea>
+    <select id="language" aria-label="Ngôn ngữ ưu tiên" title="Ngôn ngữ ưu tiên khi câu ngắn khó xác định. Tự nhận ngôn ngữ từng ô, kể cả trang trộn nhiều ngôn ngữ."><option value="auto">Tự nhận</option><option value="en">Anh</option><option value="es">Tây Ban Nha</option><option value="fr">Pháp</option><option value="de">Đức</option><option value="it">Ý</option><option value="pt">Bồ Đào Nha</option><option value="zh">Trung giản</option><option value="zt">Trung phồn</option><option value="ja">Nhật</option><option value="ko">Hàn</option></select>
+    <details id="backendOptions" class="backendOptions"><summary id="backendSummary" title="Chọn bộ dịch">Tự động</summary><div class="backendPanel"><label>Bộ dịch<select id="backend" aria-label="Bộ dịch" title="GPU dịch chữ; CPU vẫn nhận diện và dựng ảnh."><option value="auto">Tự động</option><option value="gpu">GPU dịch chữ</option><option value="cpu">CPU</option></select></label><p class="caption">Áp dụng cho tác vụ mới.</p></div></details>
+    <button class="accent" type="submit" title="Thêm vào hàng đợi và dịch (Enter)">Dịch</button>
+  </form>
+  <div class="actions">
+    <button id="local" title="Mở ảnh, CBZ, ZIP hoặc PDF trên máy (Ctrl+O)" aria-label="Mở truyện"><svg class="uiIcon" aria-hidden="true"><use href="icons.svg#folder"></use></svg><span class="label">Mở truyện</span></button>
+    <button id="history" title="Thư viện chương đã lưu (Ctrl+L)" aria-label="Thư viện"><svg class="uiIcon" aria-hidden="true"><use href="icons.svg#library"></use></svg><span class="label">Thư viện</span></button>
+    <button id="tools" class="icon" title="Công cụ khác" aria-label="Công cụ khác" aria-haspopup="menu"><svg class="uiIcon" aria-hidden="true"><use href="icons.svg#more"></use></svg></button>
+  </div>
+</header>
+
+<main>
+  <aside id="sidebar" aria-label="Danh sách trang">
+    <div class="sideHead"><h2 id="title">Chưa mở chương</h2><span id="sourceLanguage" class="muted"></span><div id="chapterProgress" class="progressLine"><span></span></div><p class="sideHint">Bấm “Gốc” ở trang không cần dịch; khi xuất vẫn đủ ảnh.</p><label id="issueFilterBox" class="check sideFilter" hidden title="Chỉ hiện trang bị lỗi hoặc cần xem lại (chấm đỏ / vàng)"><input id="issueFilter" type="checkbox"> Chỉ trang cần xem <b id="issueCount">0</b></label></div>
+    <div id="pageList" role="list"></div>
+    <div class="chapterNav"><button id="prev" title="Chương trước">← Chương</button><button id="next" title="Chương sau">Chương →</button></div>
+    <button id="resumeChapter" class="accent" hidden title="Tiếp tục trang chưa xử lý, giữ bản dịch và sửa tay đã lưu">▶ Dịch tiếp</button>
+    <button id="retry" title="Dịch lại các trang lỗi / chưa xong"><svg class="uiIcon" aria-hidden="true"><use href="icons.svg#retry"></use></svg>Thử lại trang lỗi</button>
+  </aside>
+
+  <section id="reader" tabindex="0" aria-label="Vùng đọc truyện">
+    <div id="pages"></div>
+    <div id="welcome">
+      <h1>Đọc truyện tranh tiếng Việt, ngay trên máy</h1>
+      <p class="muted">Không cần mạng để dịch · không cần khóa API · tự lưu để đọc tiếp</p>
+      <div class="steps">
+        <div class="step"><b>1</b><h3>Dán link hoặc mở ảnh</h3><p>Dán link chương vào ô phía trên rồi bấm <kbd>Dịch</kbd>, hoặc bấm <kbd>Mở truyện</kbd> (ảnh, thư mục, CBZ, ZIP, PDF).</p></div>
+        <div class="step"><b>2</b><h3>Đọc ảnh gốc ngay khi tải</h3><p>Vừa tải vừa dịch trong nền; có thể chuyển chương. Nếu dừng hoặc mở lại ứng dụng, bấm Dịch tiếp để xử lý trang còn lại.</p></div>
+        <div class="step"><b>3</b><h3>Bấm đúp vào ô thoại để sửa</h3><p>Sửa chữ, kéo khung, đổi phông; bấm <kbd>T</kbd> để so với bản gốc.</p></div>
+      </div>
+      <p class="muted">Bấm <kbd>?</kbd> để xem toàn bộ phím tắt.</p>
+    </div>
+  </section>
+
+  <aside id="editor" hidden aria-label="Bảng sửa lời thoại">
+    <div class="editorHead"><strong id="editTitle">Sửa lời thoại</strong><button id="editClose" class="icon" title="Đóng (Esc)" aria-label="Đóng (Esc)"><svg class="uiIcon" aria-hidden="true"><use href="icons.svg#close"></use></svg></button></div>
+    <div class="groupNav"><button id="groupPrev" class="icon" title="Ô trước (Shift+Tab)" aria-label="Ô trước (Shift+Tab)"><svg class="uiIcon" aria-hidden="true"><use href="icons.svg#left"></use></svg></button><select id="groupChoice" aria-label="Chọn ô thoại"></select><button id="groupNext" class="icon" title="Ô sau (Tab)" aria-label="Ô sau (Tab)"><svg class="uiIcon" aria-hidden="true"><use href="icons.svg#right"></use></svg></button></div>
+    <label class="caption" for="sourceText">Chữ gốc · có thể sửa hoặc nhập khi máy đọc thiếu</label>
+    <textarea id="sourceText" rows="3" maxlength="4000" placeholder="Nhập chữ gốc, hoặc bấm Đọc lại chữ. Có thể chỉ nhập bản dịch bên dưới."></textarea>
+    <label class="caption">Ngôn ngữ riêng của ô<select id="regionLanguage"><option value="">Tự nhận theo chữ</option><option value="en">Anh</option><option value="zh">Trung giản thể</option><option value="zt">Trung phồn thể</option><option value="ja">Nhật</option><option value="ko">Hàn</option><option value="es">Tây Ban Nha</option><option value="fr">Pháp</option><option value="de">Đức</option><option value="it">Ý</option><option value="pt">Bồ Đào Nha</option></select></label>
+    <label class="caption" for="translation">Bản dịch</label>
+    <textarea id="translation" rows="5"></textarea>
+    <div class="aiRow"><button id="retranslate" title="Dịch lại riêng ô này"><svg class="uiIcon" aria-hidden="true"><use href="icons.svg#retry"></use></svg>Dịch lại ô</button><button id="suggest" title="Xem vài cách dịch khác"><svg class="uiIcon" aria-hidden="true"><use href="icons.svg#spark"></use></svg>Gợi ý khác</button><button id="rereadSource" title="Đọc lại chữ gốc trong khung đang chọn (khi máy đọc sai)"><svg class="uiIcon" aria-hidden="true"><use href="icons.svg#eye"></use></svg>Đọc lại chữ</button></div>
+    <div id="suggestions" hidden></div>
+    <button id="editContext" title="Xem lời thoại tham khảo và sửa cách xưng hô">Ngữ cảnh của ô này</button>
+    <div class="bubbleTools"><button id="addBubble" title="Khoanh vùng bị sót rồi nhập bản dịch hoặc đọc lại chữ; không cần OCR thành công (N)"><svg class="uiIcon" aria-hidden="true"><use href="icons.svg#plus"></use></svg> Khoanh vùng bị sót</button><button id="deleteBubble" title="Bỏ ô này; chữ gốc giữ nguyên trên ảnh (Delete)"><svg class="uiIcon" aria-hidden="true"><use href="icons.svg#trash"></use></svg> Xoá ô</button><button id="mergeBubble" title="Gộp ô này với ô kế tiếp"><svg class="uiIcon" aria-hidden="true"><use href="icons.svg#merge"></use></svg> Gộp ô sau</button><button id="splitBubble" title="Tách ô thành hai theo dòng chữ"><svg class="uiIcon" aria-hidden="true"><use href="icons.svg#split"></use></svg> Tách ô</button></div>
+    <details id="styleBox" open><summary>Kiểu chữ</summary>
+      <div class="fields"><label>Phông<select id="fontName"></select></label><label>Cỡ tối đa<input id="fontSize" type="number" min="7" max="200"></label></div>
+      <div class="fields"><label>Canh lề<select id="align"><option value="">Tự động</option><option value="left">Trái</option><option value="center">Giữa</option><option value="right">Phải</option></select></label><label>Viền<select id="stroke"><option value="">Tự động</option><option value="0">Không</option><option value="1">Mảnh</option><option value="2">Vừa</option><option value="4">Dày</option><option value="6">Rất dày</option></select></label><label>Màu<input id="color" type="color" value="#111111"></label></div>
+      <label class="check"><input id="keepOriginal" type="checkbox"> Giữ nguyên chữ gốc ở ô này (ví dụ hiệu ứng âm thanh)</label>
+      <label class="caption">Nền trong vùng đặt chữ<select id="regionBackground"><option value="">Tự động / giữ nền ảnh</option><option value="#ffffff">Trắng · che chữ gốc trong khung</option><option value="#000000">Đen · che chữ gốc trong khung</option></select></label>
+    </details>
+    <details id="areaBox"><summary>Vùng đặt chữ (kéo khung trên ảnh hoặc nhập số)</summary>
+      <div class="fields" id="areaFields"><label>Trái<input id="x1" type="number"></label><label>Trên<input id="y1" type="number"></label><label>Phải<input id="x2" type="number"></label><label>Dưới<input id="y2" type="number"></label></div>
+    </details>
+    <p id="editWarning" class="warning"></p>
+    <div class="fields"><button id="undo" title="Hoàn tác (Ctrl+Z)"><svg class="uiIcon" aria-hidden="true"><use href="icons.svg#undo"></use></svg> Hoàn tác</button><button id="redo" title="Làm lại (Ctrl+Y)"><svg class="uiIcon" aria-hidden="true"><use href="icons.svg#redo"></use></svg> Làm lại</button><button id="resetEdit" title="Bỏ nháp, lấy bản đã lưu">Bản đã lưu</button></div>
+    <button id="saveEdit" class="accent" title="Lưu và chèn vào ảnh (Ctrl+Enter)">Lưu &amp; chèn vào ảnh</button>
+    <p class="caption">Nháp tự lưu. Bấm vào khung trên ảnh để chọn ô; kéo để di chuyển, kéo góc để đổi cỡ.</p>
+  </aside>
+</main>
+
+<nav id="toolbar" aria-label="Thanh đọc">
+  <button id="sidebarToggle" class="icon" title="Ẩn/hiện danh sách trang (S)" aria-label="Ẩn/hiện danh sách trang (S)"><svg class="uiIcon" aria-hidden="true"><use href="icons.svg#menu"></use></svg></button>
+  <button id="pagePrev" class="icon" title="Trang trước (←)" aria-label="Trang trước (←)"><svg class="uiIcon" aria-hidden="true"><use href="icons.svg#left"></use></svg></button>
+  <span id="position" class="muted">–</span>
+  <button id="pageNext" class="icon" title="Trang sau (→)" aria-label="Trang sau (→)"><svg class="uiIcon" aria-hidden="true"><use href="icons.svg#right"></use></svg></button>
+  <span class="sep"></span>
+  <select id="zoom" title="Cỡ ảnh (+ / −)" aria-label="Cỡ ảnh"><option value="fit">Vừa ngang</option><option>70%</option><option>85%</option><option>100%</option><option>120%</option><option>150%</option></select>
+  <button id="readMode" class="icon" title="Kiểu đọc: cuộn dọc / từng trang (M)" aria-label="Đổi kiểu đọc"><svg class="uiIcon" aria-hidden="true"><use href="icons.svg#scroll"></use></svg></button>
+  <label class="toggle" title="So với ảnh gốc (T, hoặc giữ Space)"><input id="original" type="checkbox"><span>Ảnh gốc</span></label>
+  <button id="edit" title="Sửa lời thoại trang này (E)"><svg class="uiIcon" aria-hidden="true"><use href="icons.svg#edit"></use></svg><span class="label"> Sửa</span></button>
+  <button id="refreshPage" title="Đọc lại chữ từ ảnh gốc và dịch lại riêng trang đang đọc; dùng ngôn ngữ đã chọn ở phía trên" aria-label="Dịch lại trang"><svg class="uiIcon" aria-hidden="true"><use href="icons.svg#retry"></use></svg><span class="label">Dịch lại trang</span></button>
+  <button id="focus" title="Toàn màn hình (F11)"><svg class="uiIcon" aria-hidden="true"><use href="icons.svg#focus"></use></svg><span class="label"> Tập trung</span></button>
+</nav>
+
+<nav id="scrollDock" hidden aria-label="Lướt truyện">
+  <button id="scrollDown" title="Lướt xuống một màn hình" aria-label="Lướt xuống một màn hình">↓</button>
+  <button id="autoScroll" title="Tự cuộn (A)" aria-pressed="false"><span class="scrollSymbol">▶</span><span class="label">Tự cuộn</span></button>
+  <select id="scrollSpeed" title="Tốc độ tự cuộn" aria-label="Tốc độ tự cuộn"><option value="35">Chậm</option><option value="70" selected>Vừa</option><option value="120">Nhanh</option><option value="200">Rất nhanh</option></select>
+</nav>
+
+<div id="statusbar"><span id="status" role="status">Sẵn sàng</span><button id="queueToggle" title="Hàng đợi dịch">Hàng đợi <span id="queueCount" class="badge">0</span></button></div>
+<section id="jobPanel" hidden aria-label="Hàng đợi"><div class="panelHead"><strong>Hàng đợi dịch / xuất</strong><button id="jobClose" class="icon" aria-label="Đóng" title="Đóng hàng đợi"><svg class="uiIcon" aria-hidden="true"><use href="icons.svg#close"></use></svg></button></div><div id="exportList"></div><div id="jobList"></div></section>
+<div id="toasts" aria-live="polite"></div>
+
+<div id="menu" hidden role="menu">
+  <button id="localFolder"><svg class="uiIcon" aria-hidden="true"><use href="icons.svg#folder"></use></svg>Mở thư mục ảnh… (mỗi thư mục một chương)</button>
+  <hr>
+  <button id="export"><svg class="uiIcon" aria-hidden="true"><use href="icons.svg#export"></use></svg>Xuất cả chương (ảnh)…</button>
+  <button id="cbz"><svg class="uiIcon" aria-hidden="true"><use href="icons.svg#export"></use></svg>Xuất cả chương (CBZ, kèm thông tin truyện)…</button>
+  <button id="pdf"><svg class="uiIcon" aria-hidden="true"><use href="icons.svg#export"></use></svg>Xuất cả chương (PDF)…</button>
+  <hr>
+  <button id="reviewBtn"><svg class="uiIcon" aria-hidden="true"><use href="icons.svg#edit"></use></svg>Soát lỗi cả chương</button>
+  <button id="upgradeOcr" title="Đọc lại các trang OCR cũ từ ảnh gốc, bắt đầu ở vị trí đang đọc. Bỏ qua trang giữ ảnh gốc và trang sửa tay.">Đọc lại OCR cũ của chương</button>
+  <button id="stopOcr" hidden>Dừng đọc lại OCR cũ</button>
+  <button id="repairMissing">Đọc lại phần còn thiếu của trang</button>
+  <button id="pageDiagnostics">Xuất chẩn đoán trang đang đọc</button>
+  <button id="connectionBtn">Kiểm tra kết nối / SSL</button>
+  <button id="contextMenu">Ngữ cảnh và xưng hô</button>
+  <label class="contextGlobalLabel">Ngữ cảnh cho chương mới<select id="contextGlobal"><option value="off">Gọn như bản trước</option><option value="auto">Dùng hội thoại (thử nghiệm)</option></select></label>
+  <button id="dictionary"><svg class="uiIcon" aria-hidden="true"><use href="icons.svg#book"></use></svg>Từ điển nhiều ngôn ngữ</button>
+  <button id="glossary"><svg class="uiIcon" aria-hidden="true"><use href="icons.svg#tag"></use></svg> Từ điển tên / cụm từ</button>
+  <hr>
+  <button id="settingsBtn"><svg class="uiIcon" aria-hidden="true"><use href="icons.svg#settings"></use></svg>Cài đặt</button>
+  <button id="backupBtn" title="Lưu cài đặt, từ điển tên và vị trí đọc ra một tệp .zip (không gồm ảnh)"><svg class="uiIcon" aria-hidden="true"><use href="icons.svg#backup"></use></svg> Sao lưu cài đặt & từ điển…</button>
+  <button id="restoreBtn"><svg class="uiIcon" aria-hidden="true"><use href="icons.svg#retry"></use></svg> Khôi phục từ bản sao lưu…</button>
+  <button id="helpBtn"><svg class="uiIcon" aria-hidden="true"><use href="icons.svg#keyboard"></use></svg> Phím tắt</button>
+  <button id="storageBtn"><svg class="uiIcon" aria-hidden="true"><use href="icons.svg#storage"></use></svg>Dung lượng và đường dẫn</button>
+</div>
+
+<dialog id="library"><div class="editorHead"><h2>Thư viện</h2><button id="libraryClose" class="icon" aria-label="Đóng" title="Đóng"><svg class="uiIcon" aria-hidden="true"><use href="icons.svg#close"></use></svg></button></div><div class="reviewBar"><input id="search" type="search" placeholder="Tìm theo tên chương…" class="grow"><label class="check"><input id="groupSeries" type="checkbox"> Gộp theo bộ truyện</label></div><div id="historyList"></div><div class="fields"><button id="moreHistory">Xem thêm</button><button id="rebuildLibrary" title="Tạo lại chỉ mục metadata; giữ toàn bộ ảnh và lời thoại">Xây lại chỉ mục</button></div></dialog>
+
+<dialog id="storageDialog"><div class="editorHead"><h2>Dung lượng và đường dẫn</h2><button id="storageClose" class="icon" title="Đóng" aria-label="Đóng"><svg class="uiIcon" aria-hidden="true"><use href="icons.svg#close"></use></svg></button></div><p class="muted">Chọn và sao chép đường dẫn để kiểm tra trong Explorer. Ứng dụng chỉ thống kê; bạn quyết định thư mục cần giữ hoặc xóa.</p><p class="caption">Một tệp có thể được nhiều bản cài dùng chung. Xóa một bản chưa giải phóng tệp còn được bản khác sử dụng.</p><button id="storageRefresh">Cập nhật dung lượng</button><div id="storageResult"></div></dialog>
+
+<dialog id="terms"><div class="editorHead"><h2>Từ điển tên / cụm từ</h2><button id="closeTerms" class="icon" title="Đóng" aria-label="Đóng"><svg class="uiIcon" aria-hidden="true"><use href="icons.svg#close"></use></svg></button></div>
+  <div class="reviewBar"><select id="termSet" aria-label="Chọn bộ từ điển" class="grow"></select><button id="termNew" title="Tạo bộ từ điển riêng cho một truyện"><svg class="uiIcon" aria-hidden="true"><use href="icons.svg#plus"></use></svg> Bộ mới</button><button id="termDelete" title="Xoá bộ đang chọn" aria-label="Xóa bộ đang chọn"><svg class="uiIcon" aria-hidden="true"><use href="icons.svg#trash"></use></svg></button></div>
+  <label class="check"><input id="termActive" type="checkbox"> Dùng bộ này khi dịch (cùng với từ điển chung; bộ riêng được ưu tiên khi trùng)</label>
+  <p class="muted">Mỗi dòng: <code>chữ gốc = tiếng Việt</code>. Tên nhân vật, chiêu thức, địa danh… sẽ được dịch thống nhất. <span id="termHint"></span></p>
+  <textarea id="termText" rows="12" spellcheck="false"></textarea>
+  <div id="termCharBox" hidden>
+    <p class="muted">Nhân vật &amp; xưng hô — mỗi dòng một người, ví dụ: <code>Jinwoo: nam, xưng tôi, gọi Hae-In là cô</code>. Giúp bộ dịch GPU chọn đúng anh/em/cô/cậu… (bộ dịch CPU bỏ qua phần này).</p>
+    <textarea id="termCharacters" rows="4" spellcheck="false" placeholder="Tên: giới tính, xưng hô, quan hệ"></textarea>
+    <p class="muted">Ngữ cảnh bộ truyện — ghi bối cảnh, quan hệ và nghĩa riêng dễ nhầm. Ví dụ: <code>Nhân vật làm trong ngân hàng; bank là ngân hàng, không phải bờ sông.</code> Bộ dịch ưu tiên câu gốc khi ghi chú mâu thuẫn.</p>
+    <textarea id="termContext" rows="4" maxlength="800" spellcheck="false" placeholder="Bối cảnh và nghĩa riêng của truyện (tối đa 800 ký tự)"></textarea>
+  </div>
+  <div class="reviewBar"><button id="termImport" title="Thêm dòng từ tệp CSV: chữ gốc,tiếng Việt">⇩ Nhập CSV</button><button id="termExport" title="Lưu bộ này ra tệp CSV (mở được bằng Excel)">⇧ Xuất CSV</button><span class="grow"></span><button id="saveTerms" class="accent">Lưu từ điển</button></div>
+  <p class="caption">Áp dụng cho trang dịch mới. Muốn áp dụng cho chương đã dịch: ⋯ → Soát lỗi cả chương → “Dịch lại cả chương”.</p>
+</dialog>
+
+<dialog id="dictionaryDialog"><div class="editorHead"><h2>Từ điển đã cài</h2><button id="closeDictionary">Đóng</button></div><p id="dictionaryCounts" class="muted"></p><p>GPU tra từ trong lời thoại và dùng nghĩa phù hợp làm gợi ý. Nghĩa tham khảo không được thay thế câu nguồn hay tự ép cách xưng hô.</p><p class="muted">CPU dùng bộ dịch riêng, chưa nhận gợi ý này. Trung và Hàn có thêm định nghĩa bằng tiếng Anh, ghi rõ trong kết quả tra; đây không phải nghĩa Việt đã được kiểm chứng. Trang đã lưu cần đọc lại phần thiếu hoặc dịch lại để áp dụng.</p><form id="dictionaryForm" class="fields"><select id="dictionaryLanguage" aria-label="Ngôn ngữ từ điển"><option value="en">Anh–Việt</option><option value="zh">Trung–Việt</option><option value="ja">Nhật–Việt</option><option value="ko">Hàn–Việt</option><option value="es">Tây Ban Nha–Việt</option><option value="fr">Pháp–Việt</option><option value="de">Đức–Việt</option><option value="it">Ý–Việt</option><option value="pt">Bồ Đào Nha–Việt</option></select><input id="dictionaryWord" placeholder="Nhập từ hoặc cụm từ…" maxlength="100" required><button id="lookupDictionary" class="accent">Tra từ</button></form><div id="dictionaryResult" aria-live="polite"></div><p class="muted">Nguồn: Wiktionary tiếng Việt và tiếng Anh / Kaikki; CC-CEDICT / MDBG · CC BY-SA 4.0. Dữ liệu cộng đồng có thể thiếu hoặc sai.</p></dialog>
+
+<dialog id="review" aria-label="Soát lỗi cả chương"><div class="editorHead"><h2 id="reviewTitle">Soát lỗi cả chương</h2><button id="reviewClose" class="icon" title="Đóng" aria-label="Đóng"><svg class="uiIcon" aria-hidden="true"><use href="icons.svg#close"></use></svg></button></div>
+  <div class="reviewBar">
+    <select id="reviewFilter" aria-label="Lọc ô thoại"><option value="all">Tất cả ô</option><option value="issue">Cần xem lại</option><option value="overflow">Tràn chữ</option><option value="low">Đọc chữ chưa chắc</option><option value="cpu">Dịch bằng CPU dự phòng</option><option value="changed">Đã sửa ở đây</option></select>
+    <input id="reviewSearch" type="search" placeholder="Tìm trong chữ gốc / bản dịch…">
+    <span id="reviewCount" class="muted"></span>
+    <button id="reviewPrev" title="Nhóm ô trước">←</button><span id="reviewRange" class="muted"></span><button id="reviewNext" title="Nhóm ô tiếp">→</button>
+  </div>
+  <div id="reviewList"></div>
+  <div class="reviewBar">
+    <button id="reviewFresh" class="accent" title="Đọc lại chữ và dịch từ ảnh gốc thành chương mới; giữ nguyên chương này và các bản sửa tay">✦ Đọc lại OCR và dịch</button>
+    <button id="reviewRetranslate" title="Dịch lại trang tự động với từ điển tên và phong cách hiện tại; giữ trang sửa tay và ảnh gốc">↻ Dịch lại cả chương</button>
+    <button id="reviewRender" title="Xoá chữ và xếp chữ lại mọi trang (ví dụ sau khi cài LaMa hoặc đổi phông)">🖌 Dựng lại ảnh</button>
+    <button id="reviewCancel" hidden>Dừng</button>
+    <span class="grow"></span>
+    <button id="reviewSave" class="accent" disabled>Lưu thay đổi</button>
+  </div>
+  <p class="caption">Bấm số trang để nhảy tới ô đó trên ảnh. Sửa xong bấm “Lưu thay đổi” để chèn vào ảnh.</p>
+</dialog>
+
+<dialog id="settings"><div class="editorHead"><h2>Cài đặt</h2><button id="settingsClose" class="icon" aria-label="Đóng"><svg class="uiIcon" aria-hidden="true"><use href="icons.svg#close"></use></svg></button></div>
+  <h3>Giao diện</h3>
+  <div class="fields"><label>Chủ đề<select id="theme"><option value="dark">Tối</option><option value="light">Sáng</option><option value="sepia">Giấy cũ (sepia)</option></select></label><label>Bề rộng tối đa khi “Vừa ngang”<select id="maxWidth"><option value="800">800 px</option><option value="1100">1100 px</option><option value="1400">1400 px</option><option value="99999">Toàn bộ</option></select></label></div>
+  <label class="check"><input id="autoHide" type="checkbox"> Tự ẩn thanh đọc khi không di chuột</label>
+  <label class="check"><input id="gapless" type="checkbox"> Ghép liền các trang (không khoảng cách, hợp webtoon)</label>
+  <label class="check"><input id="showTimings" type="checkbox"> Hiện thời gian xử lý từng trang trong danh sách</label>
+  <div class="fields"><label>Kiểu đọc<select id="readModeSetting"><option value="scroll">Cuộn dọc liên tục (webtoon)</option><option value="page">Từng trang, vừa màn hình (manga / truyện tranh)</option></select></label></div>
+  <label class="check"><input id="rtl" type="checkbox"> Đọc từ phải sang trái (manga Nhật): phím ← và bấm mép trái là trang sau</label>
+  <label class="check"><input id="spread" type="checkbox"> Hai trang cạnh nhau như sách mở (khi đọc từng trang; bìa và trang ngang/dài đứng riêng)</label>
+  <h3>Dịch</h3>
+  <div class="fields"><label>Xử lý nền<select id="performanceProfile"><option value="smooth">Ưu tiên đọc mượt</option><option value="throughput">Ưu tiên xử lý</option></select></label></div>
+  <p class="caption">Ưu tiên đọc mượt nhường CPU và đợi giữa các công đoạn khi bạn đang cuộn. Ưu tiên xử lý chạy liên tục. Cả hai dùng cùng mô hình và chất lượng ảnh.</p>
+  <div class="fields"><label>Phông chữ mặc định cho bản dịch<select id="defaultFont"></select></label><label>Phong cách dịch<select id="style"><option value="">Tự nhiên</option><option value="literal">Sát nghĩa</option><option value="wuxia">Kiếm hiệp / cổ trang</option></select></label></div>
+  <div class="fields"><label>Xoá chữ trên ảnh<select id="cleanupMode"><option value="quality">Đẹp · dùng LaMa khi cần</option><option value="fast">Nhanh · không dùng LaMa</option><option value="detail">Chi tiết · chậm hơn trên vùng chữ lớn</option></select></label></div>
+  <p class="caption">Chế độ Chi tiết giữ cỡ chữ gốc khi xoá chữ trên nền phức tạp, phù hợp để thử với chữ nhỏ hoặc vùng dài. Thời gian xử lý có thể tăng; ảnh đã lưu cần dịch lại trang để áp dụng.</p>
+  <p class="caption">Chọn GPU chỉ giao bước dịch chữ cho GPU. CPU vẫn tải ảnh, nhận diện lời thoại, xoá chữ gốc và chèn bản dịch; LaMa xử lý nền phức tạp bằng CPU nên có thể dùng nhiều tài nguyên.</p>
+  <div id="modelStatus" class="muted"></div>
+  <label class="check"><input id="prefetch" type="checkbox"> Dịch trước chương kế tiếp khi dịch xong chương đang đọc (chỉ với link web có “chương sau”)</label>
+  <label class="check"><input id="sfxKeep" type="checkbox"> Giữ nguyên chữ hiệu ứng âm thanh (BOOM, ドドド, 쾅…) nằm ngoài bong bóng thoại — muốn dịch ô nào thì bỏ chọn “Giữ nguyên chữ gốc ở ô này” trong bảng sửa</label>
+  <p class="caption">Phông và phong cách áp dụng cho trang dịch mới; trang cũ đổi bằng bảng sửa.</p>
+  <h3>AI xử lý ảnh (tuỳ chọn, chạy trong máy)</h3>
+  <div id="aiModels"></div>
+  <label class="check"><input id="fullScan" type="checkbox"> Quét chữ toàn trang (chậm hơn; dùng khi AI bỏ sót chữ)</label>
+  <p class="caption">Có “Nhận diện ô thoại”, máy chỉ đọc chữ trong các ô tìm thấy nên nhanh hơn khoảng 2 lần và gom lời thoại đúng ô hơn.</p>
+</dialog>
+
+<dialog id="help"><div class="editorHead"><h2>Phím tắt</h2><button id="helpClose" class="icon" aria-label="Đóng" title="Đóng"><svg class="uiIcon" aria-hidden="true"><use href="icons.svg#close"></use></svg></button></div>
+  <table class="keys">
+    <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>Trang trước / sau (đảo chiều khi bật “phải sang trái”)</td></tr>
+    <tr><td><kbd>M</kbd></td><td>Đổi kiểu đọc: cuộn dọc ↔ từng trang (lăn chuột hoặc bấm mép trái/phải để lật)</td></tr>
+    <tr><td><kbd>Space</kbd> / <kbd>PageDown</kbd></td><td>Cuộn xuống một màn hình</td></tr>
+    <tr><td><kbd>A</kbd> · <kbd>Esc</kbd></td><td>Bật/tắt tự cuộn · Dừng tự cuộn; chỉnh tốc độ ở nút bên phải</td></tr>
+    <tr><td>Giữ <kbd>Shift</kbd>+<kbd>Space</kbd></td><td>Xem nhanh ảnh gốc khi đang giữ</td></tr>
+    <tr><td><kbd>T</kbd></td><td>Bật/tắt ảnh gốc</td></tr>
+    <tr><td><kbd>+</kbd> <kbd>−</kbd></td><td>Phóng to / thu nhỏ</td></tr>
+    <tr><td><kbd>S</kbd></td><td>Ẩn/hiện danh sách trang</td></tr>
+    <tr><td><kbd>E</kbd> / bấm đúp ô thoại</td><td>Sửa lời thoại</td></tr>
+    <tr><td><kbd>Tab</kbd> / <kbd>Shift</kbd>+<kbd>Tab</kbd></td><td>Ô thoại sau / trước (khi đang sửa)</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>Enter</kbd></td><td>Lưu bản sửa</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> · <kbd>Ctrl</kbd>+<kbd>Y</kbd></td><td>Hoàn tác · Làm lại khi sửa</td></tr>
+    <tr><td><kbd>N</kbd> · <kbd>Delete</kbd></td><td>Thêm ô (vẽ khung quanh chữ bị sót) · Xoá ô (khi đang sửa)</td></tr>
+    <tr><td><kbd>R</kbd></td><td>Soát lỗi cả chương (xem mọi lời thoại trong một danh sách)</td></tr>
+    <tr><td><kbd>F11</kbd> / <kbd>Esc</kbd></td><td>Tập trung / thoát</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>O</kbd> · <kbd>Ctrl</kbd>+<kbd>L</kbd></td><td>Mở ảnh · Thư viện</td></tr>
+    <tr><td><kbd>Home</kbd> <kbd>End</kbd></td><td>Đầu / cuối chương</td></tr>
+  </table>
+</dialog>
+
+<dialog id="contextDialog" aria-labelledby="contextTitle">
+  <div class="dialogHead"><h2 id="contextTitle">Ngữ cảnh dịch</h2><button id="contextClose" class="icon" aria-label="Đóng">×</button></div>
+  <p id="contextStatus" class="muted" role="status"></p>
+  <div class="fields"><label>Ngữ cảnh cho chương<select id="contextMode"><option value="off">Gọn như bản trước</option><option value="auto">Dùng hội thoại và bộ nhớ nguồn</option><option value="inherit">Theo thiết lập chung</option></select></label><label>Ô thoại<select id="contextGroup"></select></label></div>
+  <label class="caption" for="contextNote">Bối cảnh đã biết của chương (không suy đoán)</label><textarea id="contextNote" rows="3" maxlength="1200" placeholder="Ví dụ: Minh đang nói với chị gái; hai người đang tìm cuốn sách."></textarea>
+  <div class="fields"><label>Người nói tự xưng<select id="contextSpeaker"></select></label><label>Gọi người nghe là<select id="contextListener"></select></label></div>
+  <p class="caption">Xưng hô chỉ áp dụng ô đang chọn. Chưa biết người nói/người nghe thì giữ “Chưa xác định”.</p>
+    <details><summary>Ghi nhớ cặp nhân vật đã xác định</summary><div class="fields"><label>Tên người nói<input id="contextSpeakerName" maxlength="80" placeholder="Ví dụ: Minh"></label><label>Tên người nghe<input id="contextListenerName" maxlength="80" placeholder="Ví dụ: Lan"></label></div><label>Phạm vi<select id="contextRelationScope"><option value="region">Chỉ ô này</option><option value="scene">Cùng cảnh</option><option value="chapter">Cùng chương</option></select></label><p class="caption">Chỉ dùng lại khi bạn gán đúng hai tên cho ô khác. Đổi chiều nói cần cách gọi riêng.</p></details>
+  <details><summary>Hồ sơ dùng chung cho cùng truyện</summary><label>Hồ sơ<select id="contextProfile"></select></label><div class="fields"><label>Thứ tự chương đã xác minh<input id="contextOrder" type="number" min="0" max="100000" value="0"></label><button id="contextNewProfile">Tạo hồ sơ</button><button id="contextEditProfile">Sửa ghi chú hồ sơ</button></div><p class="caption">Số 0: chưa biết thứ tự, chỉ nhớ nguồn trong chương. Ghi chú hồ sơ dùng chung cho truyện; diễn biến của một chương nên ghi riêng phía trên.</p></details>
+  <details open><summary>Lời thoại tham khảo</summary><div id="contextReferences"></div></details>
+  <details><summary>Thông tin đã dùng khi dịch ô này</summary><div id="contextApplied"></div></details>
+    <details id="storyTermsSection"><summary>Bộ từ và hướng đọc của truyện</summary>
+      <p class="caption">Tên lặp lại được ghi kèm câu nguồn. Bạn có thể chốt cách viết; phần mềm giữ lựa chọn này cho truyện đó.</p>
+      <div class="fields"><label>Bộ từ riêng<select id="storyGlossary"></select></label><label>Hướng đọc<select id="storyDirection"><option value="vertical">Từ trên xuống</option><option value="ltr">Trái sang phải</option><option value="rtl">Phải sang trái</option></select></label></div>
+      <button id="storyBind">Gắn vào truyện này</button><input id="storySearch" type="search" placeholder="Tìm tên / thuật ngữ…">
+      <div class="dialogActions"><button id="storyImport">Nhập JSON…</button><button id="storyExport">Xuất JSON…</button><button id="storyUndo">Hoàn tác thay đổi bộ từ</button></div>
+      <div id="storyImportPreview" hidden><p id="storyImportStatus"></p><pre id="storyImportRows"></pre><button id="storyImportConfirm">Nhập các đề xuất này</button><button id="storyImportCancel">Bỏ qua</button></div>
+      <p id="storyStatus" class="muted" role="status"></p><div id="storyTerms"></div>
+    </details>
+  <div class="dialogActions"><button id="contextScene">Bắt đầu cảnh từ trang này</button><button id="contextResetScene">Đặt lại phạm vi cảnh</button><button id="contextSave" class="accent">Lưu ngữ cảnh</button><button id="contextRerun" disabled>Dịch lại trang đã chọn</button><button id="contextRerunAll" disabled>Dịch lại trang tự động cả chương</button></div>
+  <p class="caption">Lưu ngữ cảnh áp dụng cho lượt dịch tiếp theo. Dịch lại giữ trang sửa tay và trang chọn ảnh gốc.</p>
+</dialog>
+<dialog id="connectionDialog" aria-labelledby="connectionTitle"><div class="editorHead"><h2 id="connectionTitle">Kiểm tra kết nối</h2><button id="connectionClose" class="icon" aria-label="Đóng">×</button></div><p class="muted">Kiểm tra SSL và phản hồi của link đang nhập. Không tải ảnh truyện.</p><button id="connectionRun">Kiểm tra lại</button><p id="connectionResult" role="status" style="white-space:pre-wrap"></p></dialog>
+<script type="module" src="js/main.js"></script>
+</body></html>

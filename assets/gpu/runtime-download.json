@@ -1,0 +1,11 @@
+{
+  "tag": "b11146",
+  "assets": [
+    {
+      "name": "llama-b11146-bin-win-vulkan-x64.zip",
+      "size": 32127004,
+      "digest": "sha256:55a378aa095b466979d85075234f66d7655c7a7483222af0c006c0e55b4d7bd6",
+      "browser_download_url": "https://github.com/ggml-org/llama.cpp/releases/download/b11146/llama-b11146-bin-win-vulkan-x64.zip"
+    }
+  ]
+}
